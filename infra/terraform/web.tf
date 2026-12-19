@@ -14,12 +14,16 @@ resource "aws_security_group" "web" {
   description = "Web server. Inbound restricted to allowed IP only." # AWSのGroupDescriptionはASCIIのみ対応
   vpc_id      = aws_vpc.main.id
 
-  ingress {
-    description = "HTTP from allowed IP only"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ip]
+  # WAFデモ有効時は、ALB/WAFを迂回するEC2直アクセスを塞ぐため許可IPからの直接80を外す。
+  dynamic "ingress" {
+    for_each = var.enable_waf_demo ? [] : [1]
+    content {
+      description = "HTTP from allowed IP only"
+      from_port   = 80
+      to_port     = 80
+      protocol    = "tcp"
+      cidr_blocks = [var.allowed_ip]
+    }
   }
 
   ingress {
@@ -37,6 +41,18 @@ resource "aws_security_group" "web" {
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  # 自社DAST監査エンジンの到達許可（NAT固定egress IPのみ・80）。engine_egress_ip 未設定なら作らない。
+  dynamic "ingress" {
+    for_each = (var.engine_egress_ip != "" && !var.enable_waf_demo) ? [1] : []
+    content {
+      description = "HTTP from DAST audit engine egress IP"
+      from_port   = 80
+      to_port     = 80
+      protocol    = "tcp"
+      cidr_blocks = [var.engine_egress_ip]
+    }
   }
 
   egress {

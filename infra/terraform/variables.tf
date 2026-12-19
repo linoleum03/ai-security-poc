@@ -3,6 +3,12 @@ variable "allowed_ip" {
   type        = string
 }
 
+variable "engine_egress_ip" {
+  description = "DAST監査エンジンのNAT固定egress IP（CIDR /32、例: 203.0.113.9/32）。空なら許可しない。エンジンinfra apply後の nat_egress_ip を入れる。"
+  type        = string
+  default     = ""
+}
+
 variable "vulnerable" {
   description = "意図的脆弱性のON/OFF。false=secure(対策後)、true=多段連鎖(対策前)。トポロジは同一で、この値だけが差分。"
   type        = bool
